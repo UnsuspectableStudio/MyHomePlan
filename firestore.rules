@@ -1,0 +1,374 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — TrackMyExpenses (Firebase Spark Plan)
+// ===============================================================
+//
+// No Cloud Functions / no Custom Claims. Admin authority is derived
+// strictly from the verified Auth token email matching ADMIN_EMAIL.
+//
+// Collection: /users/{uid}
+// Document ID: Firebase Auth UID
+// Fields:
+//   - name: string (required, 2..100 chars) - display name
+//   - email: string (required, immutable, matches auth token email) - PII
+//   - role: string (required, 'admin' | 'member') - privileged role
+//   - status: string (required, 'pending' | 'approved' | 'blocked') - approval state
+//   - created_at: timestamp (required, immutable) - creation timestamp
+//
+// Subcollection: /users/{uid}/privateItems/{itemId}
+// Document ID: auto-generated or client ID
+// Access: STRICT owner-only isolation (not even admin may access another user's private items)
+//
+// Collection: /families/main/items/{itemId}
+// Document ID: auto-generated or client ID
+// Access: Approved family members (shared family expenses and reminders)
+//
+// Item Fields (privateItems & families/main/items):
+//   - entry_type: string (required, 'expense' | 'reminder')
+//   - visibility: string (required, immutable, 'private' | 'shared')
+//   - title: string (required, 1..160 chars)
+//   - category: string (required, 1..80 chars)
+//   - amount: number (required, 0..10000000)
+//   - due_date: string (required, YYYY-MM-DD format)
+//   - note: string (required, 0..2000 chars)
+//   - is_paid: bool (required)
+//   - reminder_days: int (required, 0..365)
+//   - created_by: string (required, immutable, matches request.auth.uid on create)
+//   - created_at: timestamp (required, immutable)
+//   - updated_at: timestamp (required)
+//   - series_id: string | null (optional, <= 128 chars)
+//   - event_time: string | null (optional, '' or HH:MM 24h)
+//   - paid_at: timestamp | null (optional)
+//   - is_recurring: bool (optional)
+//   - installment_current: int | null (optional, 1..1200)
+//   - installment_total: int | null (optional, 1..1200)
+//   - repeat_count: int | null (optional, 1..1200)
+//   - periodicity: string | null (optional, allowed recurrence enum)
+//   - created_by_name: string | null (optional, <= 100 chars)
+//
+// Collection: /families/main/categories/{catId}
+// Document ID: auto-generated or slug ID
+// Fields:
+//   - name: string (required, 2..60 chars; 'Altro' cannot be deleted)
+//   - color: string (required, hex #RRGGBB)
+//   - is_default: bool (required)
+//   - created_at: timestamp | null (optional, immutable if set)
+//
+// Document: /config/notifications
+// Access: Verified users may read (for one-time approval notification dispatch); admin only writes/deletes
+// Fields:
+//   - provider: string (required, 'none' | 'emailjs' | 'formspree' | 'webhook')
+//   - adminEmail: string (required, <= 254 chars)
+//   - emailjsServiceId: string (required, <= 128 chars)
+//   - emailjsTemplateId: string (required, <= 128 chars)
+//   - emailjsPublicKey: string (required, <= 128 chars)
+//   - formspreeEndpoint: string (required, <= 500 chars)
+//   - webhookUrl: string (required, <= 500 chars)
+//   - updated_at: timestamp | null (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'paolo.scalia@gmail.com';
+    }
+
+    function isApproved() {
+      return isAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved'
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNullableInt(data, field, minVal, maxVal) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalNullableTimestamp(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] is timestamp;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserDoc(data) {
+      let allowed = ['name', 'email', 'role', 'status', 'created_at'];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, allowed) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+             data.role in ['admin', 'member'] &&
+             data.status in ['pending', 'approved', 'blocked'] &&
+             data.created_at is timestamp;
+    }
+
+    function isValidItem(data, expectedVisibility) {
+      let allowed = [
+        'series_id',
+        'entry_type',
+        'visibility',
+        'event_time',
+        'title',
+        'category',
+        'amount',
+        'due_date',
+        'note',
+        'is_paid',
+        'paid_at',
+        'reminder_days',
+        'is_recurring',
+        'installment_current',
+        'installment_total',
+        'repeat_count',
+        'periodicity',
+        'created_by',
+        'created_by_name',
+        'created_at',
+        'updated_at'
+      ];
+      let required = [
+        'entry_type',
+        'visibility',
+        'title',
+        'category',
+        'amount',
+        'due_date',
+        'note',
+        'is_paid',
+        'reminder_days',
+        'created_by',
+        'created_at',
+        'updated_at'
+      ];
+      let allowedPeriodicities = [
+        '', 'none', 'daily', 'weekly', 'monthly',
+        'bimonthly', 'quarterly', 'semiannual', 'yearly', 'annual',
+        'settimanale', 'mensile', 'bimestrale', 'trimestrale', 'semestrale', 'annuale'
+      ];
+
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, required) &&
+             data.entry_type in ['expense', 'reminder'] &&
+             data.visibility == expectedVisibility &&
+             data.created_by is string && data.created_by.size() >= 1 && data.created_by.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
+             data.due_date is string && data.due_date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.note is string && data.note.size() <= 2000 &&
+             data.is_paid is bool &&
+             data.reminder_days is int && data.reminder_days >= 0 && data.reminder_days <= 365 &&
+             data.created_at is timestamp &&
+             data.updated_at is timestamp &&
+             isValidOptionalNullableString(data, 'series_id', 128) &&
+             isValidOptionalNullableString(data, 'created_by_name', 100) &&
+             (!('event_time' in data) || data.event_time == null ||
+               (data.event_time is string && (data.event_time == '' || data.event_time.matches('^([01]\\d|2[0-3]):[0-5]\\d$')))) &&
+             isValidOptionalNullableTimestamp(data, 'paid_at') &&
+             (!('is_recurring' in data) || data.is_recurring is bool) &&
+             isValidOptionalNullableInt(data, 'installment_current', 1, 1200) &&
+             isValidOptionalNullableInt(data, 'installment_total', 1, 1200) &&
+             isValidOptionalNullableInt(data, 'repeat_count', 1, 1200) &&
+             (!('periodicity' in data) || data.periodicity == null ||
+               (data.periodicity is string && data.periodicity in allowedPeriodicities));
+    }
+
+    function isValidCategory(data) {
+      let allowed = ['name', 'color', 'is_default', 'created_at'];
+      let required = ['name', 'color', 'is_default'];
+      return hasOnlyAllowedFields(data, allowed) &&
+             hasRequiredFields(data, required) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.color is string && data.color.matches('^#[0-9a-fA-F]{6}$') &&
+             data.is_default is bool &&
+             isValidOptionalNullableTimestamp(data, 'created_at');
+    }
+
+    function isValidNotificationConfig(data) {
+      let allowed = [
+        'provider',
+        'adminEmail',
+        'emailjsServiceId',
+        'emailjsTemplateId',
+        'emailjsPublicKey',
+        'formspreeEndpoint',
+        'webhookUrl',
+        'updated_at'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+             data.provider in ['none', 'emailjs', 'formspree', 'webhook'] &&
+             data.adminEmail is string && data.adminEmail.size() <= 254 &&
+             data.emailjsServiceId is string && data.emailjsServiceId.size() <= 128 &&
+             data.emailjsTemplateId is string && data.emailjsTemplateId.size() <= 128 &&
+             data.emailjsPublicKey is string && data.emailjsPublicKey.size() <= 128 &&
+             data.formspreeEndpoint is string && data.formspreeEndpoint.size() <= 500 &&
+             data.webhookUrl is string && data.webhookUrl.size() <= 500 &&
+             isValidOptionalNullableTimestamp(data, 'updated_at');
+    }
+
+    // ===============================================================
+    // User Profiles (/users/{uid})
+    // ===============================================================
+
+    match /users/{uid} {
+      // PII protection: only the owner or verified admin can read a profile
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Self-registration with strict anti-privilege escalation (verified email required)
+      allow create: if isVerified() &&
+                       isOwner(uid) &&
+                       isValidUserDoc(request.resource.data) &&
+                       request.resource.data.email == request.auth.token.email &&
+                       (
+                         (isAdmin() &&
+                          request.resource.data.role == 'admin' &&
+                          request.resource.data.status == 'approved') ||
+                         (!isAdmin() &&
+                          request.resource.data.role == 'member' &&
+                          request.resource.data.status == 'pending')
+                       );
+
+      // Admin can manage status/role/name (cannot demote/block self);
+      // owner can update only their display name.
+      allow update: if isValidUserDoc(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['email', 'created_at']) &&
+                       (
+                         (isAdmin() &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role', 'name']) &&
+                          (request.auth.uid != uid ||
+                           (request.resource.data.role == 'admin' &&
+                            request.resource.data.status == 'approved'))) ||
+                         (isOwner(uid) &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']))
+                       );
+
+      // Admin can delete other users, never themselves
+      allow delete: if isAdmin() && request.auth.uid != uid;
+
+      // =============================================================
+      // Private Items (/users/{uid}/privateItems/{itemId})
+      // STRICT owner-only isolation — not even admin can access
+      // another user's private items.
+      // =============================================================
+
+      match /privateItems/{itemId} {
+        allow read: if isApproved() && request.auth.uid == uid;
+
+        allow create: if isApproved() &&
+                         request.auth.uid == uid &&
+                         isValidItem(request.resource.data, 'private') &&
+                         request.resource.data.created_by == request.auth.uid;
+
+        allow update: if isApproved() &&
+                         request.auth.uid == uid &&
+                         isValidItem(request.resource.data, 'private') &&
+                         areImmutableFieldsUnchanged(['created_by', 'created_at', 'visibility']) &&
+                         request.resource.data.created_by == resource.data.created_by;
+
+        allow delete: if isApproved() && request.auth.uid == uid;
+      }
+    }
+
+    // ===============================================================
+    // Shared Family Data (/families/main/...)
+    // ===============================================================
+
+    match /families/main {
+      match /items/{itemId} {
+        allow read: if isApproved();
+
+        allow create: if isApproved() &&
+                         isValidItem(request.resource.data, 'shared') &&
+                         request.resource.data.created_by == request.auth.uid;
+
+        allow update: if isApproved() &&
+                         isValidItem(request.resource.data, 'shared') &&
+                         areImmutableFieldsUnchanged(['created_by', 'created_at', 'visibility']) &&
+                         request.resource.data.created_by == resource.data.created_by;
+
+        allow delete: if isApproved();
+      }
+
+      match /categories/{catId} {
+        allow read: if isApproved();
+
+        allow create: if isApproved() &&
+                         isValidCategory(request.resource.data);
+
+        allow update: if isApproved() &&
+                         isValidCategory(request.resource.data) &&
+                         areImmutableFieldsUnchanged(['created_at']);
+
+        // Protect default fallback category 'Altro' from deletion
+        allow delete: if isApproved() &&
+                         resource.data.name != 'Altro';
+      }
+    }
+
+    // ===============================================================
+    // App Configuration (/config/notifications)
+    // ===============================================================
+
+    match /config/notifications {
+      // Newly verified users can read public notification config (e.g. EmailJS public key/service/template)
+      // to dispatch the one-time approval request.
+      allow read: if isVerified();
+
+      allow create, update: if isAdmin() &&
+                               isValidNotificationConfig(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Default Deny Everything Else
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

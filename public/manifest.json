@@ -1,0 +1,17 @@
+{
+  "name": "MyHomePlan — Spese, Scadenze e Promemoria di Famiglia",
+  "short_name": "MyHomePlan",
+  "description": "Gestisci spese e scadenze della famiglia (condominio, IMU, TARI, utenze) con calendario, agenda, rate e promemoria.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

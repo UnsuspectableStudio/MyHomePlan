@@ -69,7 +69,7 @@ export function SummaryView({
       {/* Year selector */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">{t('summaryTitle')}</h2>
+          <h1 className="text-xl font-bold text-slate-900">{t('summaryTitle')}</h1>
           <p className="text-xs text-slate-500 mt-0.5">{t('summarySub')}</p>
         </div>
 
@@ -247,6 +247,8 @@ export function SummaryView({
                 <button
                   type="button"
                   onClick={() => setSelectedMonth((m) => (m === 1 ? 12 : m - 1))}
+                  aria-label={t('prevMonth')}
+                  title={t('prevMonth')}
                   className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -254,6 +256,8 @@ export function SummaryView({
                 <button
                   type="button"
                   onClick={() => setSelectedMonth((m) => (m === 12 ? 1 : m + 1))}
+                  aria-label={t('nextMonth')}
+                  title={t('nextMonth')}
                   className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />

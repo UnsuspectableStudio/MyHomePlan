@@ -117,6 +117,15 @@ export function ExpenseModal({
     return list;
   }, [isEditing, isRecurring, dueDate, installmentCurrent, installmentTotal, repeatCount, periodicity]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const isReminder = entryType === 'reminder';
@@ -196,11 +205,16 @@ export function ExpenseModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expense-modal-title"
+        className="w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 id="expense-modal-title" className="text-lg font-bold text-slate-900">
               {isEditing
                 ? isReminder
                   ? t('modalEditReminder')

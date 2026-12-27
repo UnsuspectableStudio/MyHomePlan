@@ -55,9 +55,9 @@ export function InfoView() {
             <Info className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 truncate">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">
               {APP_INFO.appName}
-            </h2>
+            </h1>
             <p className="text-xs text-slate-500 mt-0.5">
               {isEn
                 ? 'Version info, contacts, license, release notes, and user guide'

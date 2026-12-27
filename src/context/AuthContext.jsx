@@ -26,6 +26,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (api.isDemo) {
+      refreshAuth();
+      return undefined;
+    }
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
         setUser(null);

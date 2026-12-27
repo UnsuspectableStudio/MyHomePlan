@@ -29,6 +29,9 @@ import {
   dispatchNotification,
   notifyAdminNewUser,
 } from './services/notifyAdmin.js';
+import { demoApi } from './demoApi.js';
+
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const SHARED_ITEMS_PATH = ['families', 'main', 'items'];
 const SHARED_CATS_PATH = ['families', 'main', 'categories'];
@@ -337,7 +340,7 @@ function triggerDownload(content, filename, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export const api = {
+const firebaseApi = {
   isFirebase: true,
 
   getSetupStatus: async () => ({ needsAdmin: false, userCount: 1 }),
@@ -1111,3 +1114,5 @@ export const api = {
     });
   },
 };
+
+export const api = IS_DEMO_MODE ? demoApi : firebaseApi;

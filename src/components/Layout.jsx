@@ -49,7 +49,7 @@ export function Layout({
             <CalendarCheck2 className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold text-slate-900 truncate">MyHomePlan</h1>
+            <span className="block text-sm font-bold text-slate-900 truncate">MyHomePlan</span>
             <p className="text-[11px] text-slate-500 truncate">{t('appSubtitle')}</p>
           </div>
         </div>

@@ -35,8 +35,16 @@ export function RemindersView({
     return (
       <div
         key={item.id}
+        role="button"
+        tabIndex={0}
         onClick={() => onSelectExpense(item)}
-        className={`p-4 rounded-2xl border transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelectExpense(item);
+          }
+        }}
+        className={`p-4 rounded-2xl border transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-teal-500 ${
           isOverdue
             ? 'bg-rose-50/50 border-rose-200 hover:border-rose-300'
             : isRem
@@ -116,7 +124,7 @@ export function RemindersView({
       {/* Header + Browser Notifications card */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">{t('remindersTitle')}</h2>
+          <h1 className="text-xl font-bold text-slate-900">{t('remindersTitle')}</h1>
           <p className="text-xs text-slate-500 mt-0.5">{t('remindersSub')}</p>
         </div>
 

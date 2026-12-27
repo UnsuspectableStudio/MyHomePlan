@@ -151,7 +151,7 @@ export function AgendaView({
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">{t('agendaTitle')}</h2>
+            <h1 className="text-xl font-bold text-slate-900">{t('agendaTitle')}</h1>
             <p className="text-xs text-slate-500 mt-0.5">
               {filtered.length}{' '}
               {filtered.length === 1 ? t('agendaItemSingle') : t('agendaItemPlural')}{' '}
@@ -194,9 +194,10 @@ export function AgendaView({
         {/* Search + Type filter + Status + Category */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
           <div className="lg:col-span-4 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
+              aria-label={t('searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('searchPlaceholder')}
@@ -266,8 +267,9 @@ export function AgendaView({
           </div>
 
           <div className="lg:col-span-2 relative">
-            <Filter className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Filter className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <select
+              aria-label={t('allCategories')}
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-slate-300 bg-white focus:border-teal-600 outline-none text-xs font-medium"
@@ -382,9 +384,17 @@ export function AgendaView({
                         return (
                           <div
                             key={item.id}
+                            role="button"
+                            tabIndex={0}
                             onClick={() => onSelectExpense(item)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onSelectExpense(item);
+                              }
+                            }}
                             style={{ borderLeftColor: stripeColor }}
-                            className={`border-l-4 px-3 sm:px-4 py-3 flex items-center gap-2.5 sm:gap-3 transition cursor-pointer ${
+                            className={`border-l-4 px-3 sm:px-4 py-3 flex items-center gap-2.5 sm:gap-3 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-teal-500 ${
                               isRem && !item.is_paid
                                 ? 'bg-indigo-50/20 hover:bg-indigo-50/50'
                                 : 'hover:bg-slate-50/80'

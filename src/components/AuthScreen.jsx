@@ -133,7 +133,11 @@ export function AuthScreen() {
           >
             <div className="relative">
               <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <label htmlFor="auth-reset-password" className="sr-only">
+                {t('password')}
+              </label>
               <input
+                id="auth-reset-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={6}
@@ -146,7 +150,8 @@ export function AuthScreen() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                title={showPassword ? t('hidePassword') : t('showPassword')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-500 hover:text-slate-700 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -331,7 +336,7 @@ export function AuthScreen() {
               <span className="text-lg font-bold tracking-tight">MyHomePlan</span>
             </div>
 
-            <h2 className="text-2xl font-bold leading-snug mt-6">{t('brandTagline')}</h2>
+            <p className="text-2xl font-bold leading-snug mt-6">{t('brandTagline')}</p>
             <p className="text-sm text-teal-100/90 mt-3 leading-relaxed">{t('brandDesc')}</p>
           </div>
 
@@ -421,12 +426,13 @@ export function AuthScreen() {
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {mode === 'register' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="auth-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t('fullName')}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="auth-name"
                     type="text"
                     required
                     value={name}
@@ -439,10 +445,11 @@ export function AuthScreen() {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('email')}</label>
+              <label htmlFor="auth-email" className="block text-xs font-semibold text-slate-700 mb-1.5">{t('email')}</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
+                  id="auth-email"
                   type="email"
                   required
                   value={email}
@@ -455,7 +462,7 @@ export function AuthScreen() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label htmlFor="auth-password" className="block text-xs font-semibold text-slate-700">
                   {t('password')}
                 </label>
                 {mode === 'login' && (
@@ -486,8 +493,9 @@ export function AuthScreen() {
                 )}
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
+                  id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={6}

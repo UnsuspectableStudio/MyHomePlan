@@ -89,7 +89,7 @@ export function AdminUsersView() {
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-slate-900">{t('usersTitle')}</h2>
+            <h1 className="text-xl font-bold text-slate-900">{t('usersTitle')}</h1>
             <p className="text-xs text-slate-500">{t('usersSub')}</p>
           </div>
         </div>
@@ -153,6 +153,7 @@ export function AdminUsersView() {
                         onClick={() => handleDelete(u.id, u.email)}
                         className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                         title={t('deleteUserTitle')}
+                        aria-label={t('deleteUserTitle')}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

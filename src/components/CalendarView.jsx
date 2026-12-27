@@ -939,9 +939,17 @@ export function CalendarView({
               return (
                 <div
                   key={item.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectExpense(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectExpense(item);
+                    }
+                  }}
                   style={{ borderLeftColor: stripeColor }}
-                  className={`border-l-4 px-4 py-3 flex items-center gap-3 transition cursor-pointer ${
+                  className={`border-l-4 px-4 py-3 flex items-center gap-3 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-teal-500 ${
                     isRem && !item.is_paid
                       ? 'bg-indigo-50/20 hover:bg-indigo-50/50'
                       : 'hover:bg-slate-50/80'

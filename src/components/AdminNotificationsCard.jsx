@@ -187,8 +187,9 @@ export function AdminNotificationsCard({ onNotify }) {
         <form onSubmit={handleSave} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Provider</label>
+              <label htmlFor="notif-provider" className="block text-xs font-semibold text-slate-700 mb-1">Provider</label>
               <select
+                id="notif-provider"
                 value={cfg.provider}
                 onChange={(e) => setCfg((c) => ({ ...c, provider: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-teal-600"
@@ -201,10 +202,11 @@ export function AdminNotificationsCard({ onNotify }) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="notif-admin-email" className="block text-xs font-semibold text-slate-700 mb-1">
                 {isEn ? 'Admin recipient email' : 'Email destinatario admin'}
               </label>
               <input
+                id="notif-admin-email"
                 type="email"
                 value={cfg.adminEmail}
                 onChange={(e) => setCfg((c) => ({ ...c, adminEmail: e.target.value }))}
@@ -217,10 +219,11 @@ export function AdminNotificationsCard({ onNotify }) {
           {cfg.provider === 'emailjs' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label htmlFor="notif-emailjs-service" className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Service ID
                 </label>
                 <input
+                  id="notif-emailjs-service"
                   type="text"
                   value={cfg.emailjsServiceId}
                   onChange={(e) => setCfg((c) => ({ ...c, emailjsServiceId: e.target.value }))}
@@ -229,10 +232,11 @@ export function AdminNotificationsCard({ onNotify }) {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label htmlFor="notif-emailjs-template" className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Template ID
                 </label>
                 <input
+                  id="notif-emailjs-template"
                   type="text"
                   value={cfg.emailjsTemplateId}
                   onChange={(e) => setCfg((c) => ({ ...c, emailjsTemplateId: e.target.value }))}
@@ -241,10 +245,11 @@ export function AdminNotificationsCard({ onNotify }) {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                <label htmlFor="notif-emailjs-key" className="block text-[11px] font-semibold text-slate-700 mb-1">
                   Public Key
                 </label>
                 <input
+                  id="notif-emailjs-key"
                   type="text"
                   value={cfg.emailjsPublicKey}
                   onChange={(e) => setCfg((c) => ({ ...c, emailjsPublicKey: e.target.value }))}
@@ -257,10 +262,11 @@ export function AdminNotificationsCard({ onNotify }) {
 
           {cfg.provider === 'formspree' && (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              <label htmlFor="notif-formspree" className="block text-[11px] font-semibold text-slate-700 mb-1">
                 Formspree Endpoint URL
               </label>
               <input
+                id="notif-formspree"
                 type="url"
                 value={cfg.formspreeEndpoint}
                 onChange={(e) => setCfg((c) => ({ ...c, formspreeEndpoint: e.target.value }))}
@@ -272,10 +278,11 @@ export function AdminNotificationsCard({ onNotify }) {
 
           {cfg.provider === 'webhook' && (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              <label htmlFor="notif-webhook" className="block text-[11px] font-semibold text-slate-700 mb-1">
                 Webhook URL (HTTPS)
               </label>
               <input
+                id="notif-webhook"
                 type="url"
                 value={cfg.webhookUrl}
                 onChange={(e) => setCfg((c) => ({ ...c, webhookUrl: e.target.value }))}
